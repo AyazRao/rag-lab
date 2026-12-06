@@ -1,0 +1,30 @@
+# Environment variables (contains API keys)
+.env
+
+# Vector database
+db/
+
+# Uploaded files
+uploads/*
+!uploads/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Streamlit / notebooks
+.ipynb_checkpoints/
+*.ipynb
