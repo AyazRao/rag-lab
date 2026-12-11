@@ -14,7 +14,7 @@ Ingest your `.txt` files once, then ask follow-up questions in a Streamlit chat 
 ## Setup
 
 ```powershell
-cd C:\Projects\RAG\rag-lab
+cd rag-lab
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -63,6 +63,19 @@ python lessons/03_reciprocal_rank_fusion.py
 ```
 
 See `lessons/04_hybrid_search_notes.md` for hybrid search and reranking notes.
+
+## Evaluation
+
+`eval/questions.py` holds 10 questions. Each question names the sample file that contains the answer.
+
+`rag/evaluate.py` checks an answer against that source. It passes only when a run of words from the answer also appears in the source. A refusal does not pass.
+
+```powershell
+python -m unittest tests.test_evaluate
+python eval/run_eval.py
+```
+
+The unit tests do not call the OpenAI API. `run_eval.py` always checks that each expected phrase is in the named file. It asks the model only when `OPENAI_API_KEY` is set. Without a key it does not invent answers.
 
 ## Author
 
