@@ -78,6 +78,8 @@ with st.sidebar:
     st.divider()
     ready = vectorstore_exists()
     st.write("Vector store:", "✅ ready" if ready else "⚠️ not built yet")
+    if settings.use_memory_store:
+        st.caption("Cloud mode: the index is kept in memory. Ingest once each session.")
     if st.button("Clear chat", use_container_width=True):
         st.session_state.messages = []
         st.session_state.lc_history = []
