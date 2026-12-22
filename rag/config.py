@@ -28,7 +28,7 @@ class Settings:
     persist_directory: Path = _writable_dir(PROJECT_ROOT / "db" / "chroma_db", "chroma_db")
     embedding_model: str = "text-embedding-3-small"
     chat_model: str = "gpt-4o"
-    chunk_size: int = 1000
+    chunk_size: int = 1800
     chunk_overlap: int = 100
     retrieval_k: int = 5
     history_retrieval_k: int = 3
