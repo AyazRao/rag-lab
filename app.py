@@ -14,6 +14,14 @@ from rag.qa import answer_question
 
 load_dotenv()
 
+EXAMPLE_QUESTIONS = [
+    ("How much did Microsoft pay to acquire GitHub?", "Microsoft.txt"),
+    ("Who founded SpaceX, and in which year?", "SpaceX.txt"),
+    ("When was Google founded?", "Google.txt"),
+    ("Where is Nvidia headquartered?", "Nvidia.txt"),
+    ("Who founded Tesla?", "Tesla.txt"),
+]
+
 st.set_page_config(
     page_title="rag-lab",
     page_icon="📚",
@@ -23,11 +31,10 @@ st.set_page_config(
 st.title("rag-lab")
 st.caption("Ask questions about your documents — ingest once, chat anytime.")
 
-# --- Session state ---
 if "messages" not in st.session_state:
-    st.session_state.messages = []  # list of {role, content, sources?}
+    st.session_state.messages = []
 if "lc_history" not in st.session_state:
-    st.session_state.lc_history = []  # LangChain message objects for follow-ups
+    st.session_state.lc_history = []
 
 
 def save_upload(uploaded_file) -> Path:
@@ -37,7 +44,50 @@ def save_upload(uploaded_file) -> Path:
     return dest
 
 
-# --- Sidebar: ingest ---
+def run_question(prompt: str) -> None:
+    if not vectorstore_exists():
+        st.warning("Click **Ingest documents** in the sidebar first.")
+        return
+
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    with st.chat_message("user"):
+        st.markdown(prompt)
+
+    with st.chat_message("assistant"):
+        with st.spinner("Retrieving and generating…"):
+            try:
+                result = answer_question(
+                    prompt,
+                    chat_history=st.session_state.lc_history,
+                )
+                st.markdown(result["answer"])
+                with st.expander("Sources"):
+                    if result["search_query"] != prompt:
+                        st.caption(f"Search query used: {result['search_query']}")
+                    for i, src in enumerate(result["sources"], 1):
+                        st.markdown(f"**{i}. `{src['source']}`**")
+                        st.text(
+                            src["content"][:500]
+                            + ("…" if len(src["content"]) > 500 else "")
+                        )
+
+                st.session_state.messages.append(
+                    {
+                        "role": "assistant",
+                        "content": result["answer"],
+                        "sources": result["sources"],
+                    }
+                )
+                st.session_state.lc_history.extend(
+                    [
+                        HumanMessage(content=prompt),
+                        AIMessage(content=result["answer"]),
+                    ]
+                )
+            except Exception as exc:
+                st.error(str(exc))
+
+
 with st.sidebar:
     st.header("Documents")
     st.write(f"Sample docs folder: `{settings.docs_dir.name}/`")
@@ -86,7 +136,19 @@ with st.sidebar:
         st.rerun()
 
 
-# --- Chat history display ---
+st.info(
+    "**How to try this demo:** click **Ingest documents** in the sidebar, "
+    "then pick an example below (or type your own question about Google, "
+    "Microsoft, Nvidia, SpaceX, or Tesla)."
+)
+
+st.subheader("Example questions")
+clicked_example = None
+for question, source in EXAMPLE_QUESTIONS:
+    if st.button(f"{question}  ·  {source}", use_container_width=True):
+        clicked_example = question
+
+
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
@@ -97,46 +159,8 @@ for msg in st.session_state.messages:
                     st.text(src["content"][:500] + ("…" if len(src["content"]) > 500 else ""))
 
 
-# --- Chat input ---
 prompt = st.chat_input("Ask about your documents…")
-if prompt:
-    if not vectorstore_exists():
-        st.warning("Ingest documents from the sidebar first.")
-    else:
-        st.session_state.messages.append({"role": "user", "content": prompt})
-        with st.chat_message("user"):
-            st.markdown(prompt)
-
-        with st.chat_message("assistant"):
-            with st.spinner("Retrieving and generating…"):
-                try:
-                    result = answer_question(
-                        prompt,
-                        chat_history=st.session_state.lc_history,
-                    )
-                    st.markdown(result["answer"])
-                    with st.expander("Sources"):
-                        if result["search_query"] != prompt:
-                            st.caption(f"Search query used: {result['search_query']}")
-                        for i, src in enumerate(result["sources"], 1):
-                            st.markdown(f"**{i}. `{src['source']}`**")
-                            st.text(
-                                src["content"][:500]
-                                + ("…" if len(src["content"]) > 500 else "")
-                            )
-
-                    st.session_state.messages.append(
-                        {
-                            "role": "assistant",
-                            "content": result["answer"],
-                            "sources": result["sources"],
-                        }
-                    )
-                    st.session_state.lc_history.extend(
-                        [
-                            HumanMessage(content=prompt),
-                            AIMessage(content=result["answer"]),
-                        ]
-                    )
-                except Exception as exc:
-                    st.error(str(exc))
+if clicked_example:
+    run_question(clicked_example)
+elif prompt:
+    run_question(prompt)
