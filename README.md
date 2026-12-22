@@ -37,6 +37,8 @@ streamlit run app.py
 2. Ask questions in the chat, e.g. *How much did Microsoft pay to acquire GitHub?*
 3. Expand **Sources** under an answer to see retrieved chunks
 
+On Streamlit Community Cloud the repo is read-only, so the vector store is written under `/tmp`. After a reboot, click **Ingest documents** again. Put `OPENAI_API_KEY` in Streamlit **Secrets**, not in GitHub.
+
 ## Project layout
 
 ```

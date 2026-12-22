@@ -63,7 +63,7 @@ def split_documents(
 
 def clear_vectorstore() -> None:
     if settings.persist_directory.exists():
-        shutil.rmtree(settings.persist_directory)
+        shutil.rmtree(settings.persist_directory, ignore_errors=True)
 
 
 def create_vector_store(chunks: list[Document], rebuild: bool = False) -> Chroma:
