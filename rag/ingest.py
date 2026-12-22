@@ -15,7 +15,10 @@ from rag.config import settings
 
 
 def get_embeddings() -> OpenAIEmbeddings:
-    return OpenAIEmbeddings(model=settings.embedding_model)
+    return OpenAIEmbeddings(
+        model=settings.embedding_model,
+        chunk_size=settings.embedding_batch_size,
+    )
 
 
 def vectorstore_exists() -> bool:
@@ -70,13 +73,23 @@ def create_vector_store(chunks: list[Document], rebuild: bool = False) -> Chroma
     if rebuild:
         clear_vectorstore()
 
+    if not chunks:
+        raise ValueError("No chunks to store. Add .txt files under docs/ and ingest again.")
+
     settings.persist_directory.mkdir(parents=True, exist_ok=True)
-    return Chroma.from_documents(
-        documents=chunks,
-        embedding=get_embeddings(),
+    embeddings = get_embeddings()
+    batch_size = settings.embedding_batch_size
+    first, rest = chunks[:batch_size], chunks[batch_size:]
+
+    vectorstore = Chroma.from_documents(
+        documents=first,
+        embedding=embeddings,
         persist_directory=str(settings.persist_directory),
         collection_metadata={"hnsw:space": "cosine"},
     )
+    for i in range(0, len(rest), batch_size):
+        vectorstore.add_documents(rest[i : i + batch_size])
+    return vectorstore
 
 
 def get_vectorstore() -> Chroma:

@@ -30,6 +30,7 @@ class Settings:
     chat_model: str = "gpt-4o"
     chunk_size: int = 1800
     chunk_overlap: int = 100
+    embedding_batch_size: int = 32
     retrieval_k: int = 5
     history_retrieval_k: int = 3
 
